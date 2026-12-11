@@ -5,6 +5,14 @@
 **Live Web App (runs 100% in your browser via WebGPU / WASM):**  
 https://mageshsridhar.github.io/PrintScale/
 
+![PrintScale — 4x5 to 12x12 Crop Framing (Light Mode)](assets/screenshot-crop-light.png)
+
+## Screenshots
+
+| Before / After Comparison & 300 DPI Export (Dark Mode) | 12×12″ Gallery Mat Mode (Zero Cropping) |
+| --- | --- |
+| ![Before and After Comparison in Dark Mode](assets/screenshot-compare-dark.png) | ![12x12 Gallery Mat Mode](assets/screenshot-mat-light.png) |
+
 ## Two Ways to Run (Both 100% Private)
 
 ### 1. Directly on GitHub Pages (No Install)
