@@ -1,0 +1,26 @@
+[project]
+name = "printscale"
+version = "0.1.0"
+description = "100% local 4x AI image super-resolution and print preparation studio"
+authors = [
+    { name = "Magesh Sridhar", email = "mags2smart@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.167.0",
+    "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "python-multipart>=0.0.34",
+    "spandrel>=0.4.2",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
+    "uvicorn>=0.56.0",
+]
+
+[project.scripts]
+printscale = "printscale:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"

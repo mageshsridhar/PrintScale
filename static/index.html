@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" id="themeColorMeta" content="#faf8f4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>PrintScale</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=7" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem("printscale-theme");
+      var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      var meta = document.getElementById("themeColorMeta");
+      if (meta) meta.setAttribute("content", dark ? "#171618" : "#faf8f4");
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=7" />
+</head>
+<body>
+  <div class="shell">
+    <header class="bar">
+      <div class="bar-left">
+        <svg class="brand-logo" width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="8" class="logo-bg" stroke="currentColor" stroke-width="1.75" />
+          <rect x="7" y="14.5" width="9" height="10.5" rx="2.2" class="logo-inner" />
+          <path d="M18.5 7.5H24.5V13.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M17.2 14.8L24 8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+        </svg>
+        <span class="wordmark">PrintScale</span>
+        <span class="device-meta" id="deviceMeta">Local</span>
+      </div>
+      <div class="bar-right">
+        <button class="text-btn hidden" id="changePhotoBtn" type="button">Replace</button>
+        <button class="icon-btn" id="themeToggleBtn" type="button" aria-label="Toggle light and dark mode" title="Toggle theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Stage -->
+      <section class="stage-pane">
+        <!-- Empty state -->
+        <div class="empty-stage" id="dropzone" tabindex="0" role="button" aria-label="Select an image">
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp" hidden />
+          <div class="empty-sheet">
+            <svg class="empty-mark" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M4 8V5a1 1 0 0 1 1-1h3M20 8V5a1 1 0 0 0-1-1h-3M4 16v3a1 1 0 0 0 1 1h3M20 16v3a1 1 0 0 1-1 1h-3" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="2.25" />
+            </svg>
+            <p class="empty-title">Drop an image, or browse</p>
+            <button class="btn-solid" id="browseBtn" type="button">Choose Image</button>
+            <span class="empty-meta">PNG · JPEG · TIFF · WebP</span>
+          </div>
+        </div>
+
+        <!-- Active Workspace -->
+        <div class="workspace hidden" id="workspace">
+          <div class="stage-toolbar">
+            <div class="pill-switch" role="tablist">
+              <button class="pill-opt active" id="tabFrame" role="tab" aria-selected="true" type="button">Frame</button>
+              <button class="pill-opt" id="tabCompare" role="tab" aria-selected="false" type="button" disabled>Compare</button>
+            </div>
+
+            <div class="toolbar-right" id="frameTools">
+              <button class="text-btn" id="centerCropBtn" type="button">Reset crop</button>
+            </div>
+
+            <div class="toolbar-right hidden" id="compareTools">
+              <div class="pill-switch compact" role="group" aria-label="Zoom">
+                <button class="pill-opt zoom-btn active" data-zoom="fit" type="button">Fit</button>
+                <button class="pill-opt zoom-btn" data-zoom="1" type="button">100%</button>
+                <button class="pill-opt zoom-btn" data-zoom="2" type="button">200%</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Framing Viewport -->
+          <div class="viewport" id="frameViewport">
+            <div class="frame-stage" id="frameStage">
+              <div class="crop-wrapper" id="cropWrapper">
+                <img id="sourceImg" alt="Source image" draggable="false" />
+                <div class="crop-mask">
+                  <div class="crop-box" id="cropBox">
+                    <span class="corner tl"></span>
+                    <span class="corner tr"></span>
+                    <span class="corner bl"></span>
+                    <span class="corner br"></span>
+                    <span class="rule v1"></span>
+                    <span class="rule v2"></span>
+                    <span class="rule h1"></span>
+                    <span class="rule h2"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mat-stage hidden" id="matStage">
+                <div class="mat-paper" id="matPaper">
+                  <img id="matImg" alt="Matted print preview" draggable="false" />
+                </div>
+                <span class="stage-caption" id="matCaption"></span>
+              </div>
+
+              <div class="original-stage hidden" id="originalStage">
+                <img id="originalImg" alt="Original aspect preview" draggable="false" />
+                <span class="stage-caption" id="originalCaption"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compare Viewport -->
+          <div class="viewport hidden" id="compareViewport">
+            <div class="compare-stage" id="compareStage">
+              <div class="compare-pan" id="comparePan">
+                <img id="imgUpscaled" class="compare-img" alt="Upscaled" draggable="false" />
+                <img id="imgBaseline" class="compare-img compare-overlay" alt="Standard resize" draggable="false" />
+                <div class="compare-divider" id="compareDivider">
+                  <div class="divider-grip" aria-label="Drag to compare">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="9 7 4 12 9 17" stroke-linecap="round" stroke-linejoin="round" />
+                      <polyline points="15 7 20 12 15 17" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+              <span class="loupe-tag left">Original resize</span>
+              <span class="loupe-tag right">Upscaled</span>
+            </div>
+          </div>
+
+          <!-- Processing Scrim -->
+          <div class="progress-scrim hidden" id="progressOverlay">
+            <div class="progress-box">
+              <div class="progress-head">
+                <span id="progressMsg">Processing…</span>
+                <span class="mono" id="progressPct">0%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Readout -->
+          <footer class="readout">
+            <span class="mono" id="metaSource">—</span>
+            <span class="sep" aria-hidden="true">/</span>
+            <span class="mono" id="metaTarget">—</span>
+            <span class="sep" aria-hidden="true">/</span>
+            <span class="mono muted" id="metaQuality">—</span>
+            <span class="mono muted right-stat hidden" id="metaTime"></span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- Inspector -->
+      <aside class="inspector">
+        <div class="inspector-scroll">
+          <!-- Framing -->
+          <section class="section">
+            <div class="section-row">
+              <span class="label">Framing</span>
+              <span class="mono muted" id="aspectNote"></span>
+            </div>
+            <div class="seg-track three" id="framingModes">
+              <button class="seg-opt active" data-mode="crop" type="button">Crop</button>
+              <button class="seg-opt" data-mode="fit" type="button">Mat</button>
+              <button class="seg-opt" data-mode="original" type="button">Original</button>
+            </div>
+          </section>
+
+          <!-- Print Size -->
+          <section class="section" id="printSizePanel">
+            <div class="section-row">
+              <span class="label">Print size</span>
+              <span class="mono muted" id="targetPxReadout">3600 × 3600 px</span>
+            </div>
+
+            <div class="chip-grid" id="sizePresets">
+              <button class="chip active" data-w="12" data-h="12" type="button">12×12″</button>
+              <button class="chip" data-w="8" data-h="10" type="button">8×10″</button>
+              <button class="chip" data-w="12" data-h="15" type="button">12×15″</button>
+              <button class="chip" data-w="16" data-h="20" type="button">16×20″</button>
+              <button class="chip" data-w="20" data-h="20" type="button">20×20″</button>
+              <button class="chip" data-w="24" data-h="24" type="button">24×24″</button>
+            </div>
+
+            <div class="dim-row">
+              <label class="field">
+                <span>W (in)</span>
+                <input type="number" inputmode="decimal" id="printWidth" value="12" min="1" max="60" step="0.5" />
+              </label>
+              <label class="field">
+                <span>H (in)</span>
+                <input type="number" inputmode="decimal" id="printHeight" value="12" min="1" max="60" step="0.5" />
+              </label>
+              <label class="field">
+                <span>DPI</span>
+                <div class="select-wrap">
+                  <select id="printDpi">
+                    <option value="300" selected>300</option>
+                    <option value="240">240</option>
+                    <option value="150">150</option>
+                  </select>
+                  <svg class="select-chevron" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path d="M4.25 6.25L8 10L11.75 6.25" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+              </label>
+            </div>
+
+            <div class="control-block" id="cropControls">
+              <div class="section-row">
+                <span class="sublabel">Crop zoom</span>
+                <span class="mono" id="cropZoomVal">1.00×</span>
+              </div>
+              <input type="range" id="cropZoom" min="1" max="2.5" step="0.02" value="1" />
+            </div>
+
+            <div class="control-block hidden" id="matControls">
+              <div class="section-row">
+                <span class="sublabel">Mat margin</span>
+                <span class="mono" id="matBorderVal">0.0″</span>
+              </div>
+              <input type="range" id="matBorder" min="0" max="2.5" step="0.25" value="0" />
+
+              <div class="swatch-row">
+                <span class="sublabel">Paper</span>
+                <div class="swatches">
+                  <button class="swatch active" data-color="#FFFFFF" style="background:#FFFFFF" aria-label="White paper" type="button"></button>
+                  <button class="swatch" data-color="#F4EFE6" style="background:#F4EFE6" aria-label="Warm paper" type="button"></button>
+                  <button class="swatch" data-color="#141414" style="background:#141414" aria-label="Black mat" type="button"></button>
+                  <input type="color" id="matColorPicker" value="#FFFFFF" aria-label="Custom mat color" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Pure Scale -->
+          <section class="section hidden" id="pureScalePanel">
+            <div class="section-row">
+              <span class="label">Scale</span>
+              <span class="mono muted" id="pureTargetPx">—</span>
+            </div>
+            <div class="seg-track two" id="scaleFactors">
+              <button class="seg-opt active" data-scale="4" type="button">4×</button>
+              <button class="seg-opt" data-scale="2" type="button">2×</button>
+            </div>
+          </section>
+
+          <!-- Model & Finish -->
+          <section class="section">
+            <div class="section-row">
+              <span class="label">Model</span>
+            </div>
+            <div class="seg-track two" id="modelSelector">
+              <button class="seg-opt active" data-model="realesrgan-x4plus" type="button">Photo</button>
+              <button class="seg-opt" data-model="realesrgan-x4plus-anime" type="button">Illustration</button>
+            </div>
+
+            <label class="toggle-row">
+              <input type="checkbox" id="autoMultipass" checked />
+              <span>Extra pass for small sources</span>
+            </label>
+
+            <details class="disclosure">
+              <summary>Finish adjustments</summary>
+              <div class="disclosure-body">
+                <div class="section-row">
+                  <span class="sublabel">Detail blend</span>
+                  <span class="mono" id="aiStrengthVal">100%</span>
+                </div>
+                <input type="range" id="aiStrength" min="0" max="100" step="5" value="100" />
+
+                <div class="section-row" style="margin-top: 12px;">
+                  <span class="sublabel">Print sharpening</span>
+                  <span class="mono" id="sharpenVal">12%</span>
+                </div>
+                <input type="range" id="printSharpen" min="0" max="60" step="2" value="12" />
+              </div>
+            </details>
+          </section>
+
+          <!-- Export (shown once ready) -->
+          <section class="section hidden" id="exportPanel">
+            <div class="section-row">
+              <span class="label">Export</span>
+              <span class="mono muted" id="exportDpiBadge">300 DPI</span>
+            </div>
+            <p class="export-meta mono" id="exportSummary"></p>
+            <div class="export-row">
+              <button class="export-btn sage" data-fmt="png" type="button">PNG</button>
+              <button class="export-btn lavender" data-fmt="tiff" type="button">TIFF</button>
+              <button class="export-btn butter" data-fmt="jpeg" type="button">JPEG</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Sticky Bottom Primary Action -->
+        <div class="inspector-footer">
+          <p class="error-msg hidden" id="errorBanner"></p>
+          <button class="btn-solid btn-full" id="upscaleBtn" type="button" disabled>Upscale</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./browser-engine.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
+</body>
+</html>
